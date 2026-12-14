@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADMIN PANEL - ALPHA ZONE BD</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #0066ff; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+        .header { background: #0f172a; color: white; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+        .header h2 { font-size: 17px; color: #38bdf8; }
+        .container { max-width: 980px; margin: 15px auto; padding: 0 14px; }
+
+        .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; }
+        .tab-btn {
+            background: white; border: 1px solid #cbd5e1; padding: 9px 14px;
+            border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+        }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 768px) { .split-grid { grid-template-columns: 1fr; } }
+
+        .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card h3 { font-size: 15px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        input, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-top: 4px; }
+        label { font-size: 12px; font-weight: 600; }
+
+        .btn { padding: 7px 12px; border: none; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 12px; }
+        .btn-blue { background: var(--primary); color: white; }
+        .btn-green { background: #10b981; color: white; }
+        .btn-red { background: #ef4444; color: white; }
+
+        .req-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px; margin-bottom: 10px; background: #f8fafc; font-size: 13px; }
+        .req-header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 5px; }
+        .ss-img { max-width: 160px; border-radius: 8px; margin: 6px 0; border: 1px solid #cbd5e1; cursor: pointer; }
+        .banner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+        .banner-box { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1; }
+        .banner-box img { width: 100%; height: 95px; object-fit: cover; display: block; }
+        .banner-del { position: absolute; top: 5px; right: 5px; background: #ef4444; color: white; border: none; border-radius: 5px; padding: 4px 7px; cursor: pointer; }
+
+        .user-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+            padding: 11px 13px; margin-bottom: 9px; position: relative;
+        }
+        .user-meta { font-size: 12px; color: #475569; margin-top: 3px; }
+        .three-dot-btn {
+            background: #e2e8f0; border: none; width: 32px; height: 32px;
+            border-radius: 50%; cursor: pointer; font-size: 14px; color: #0f172a;
+        }
+        .dot-dropdown {
+            display: none; position: absolute; right: 14px; top: 44px;
+            background: white; border: 1px solid #cbd5e1; border-radius: 8px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12); z-index: 50; min-width: 150px; overflow: hidden;
+        }
+        .dot-dropdown.show { display: block; }
+        .dot-opt {
+            padding: 9px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9;
+        }
+        .dot-opt:last-child { border-bottom: none; }
+        .dot-opt:hover { background: #f8fafc; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+            z-index: 500; display: none; align-items: center; justify-content: center; padding: 15px;
+        }
+        .modal-box { background: white; border-radius: 14px; width: 100%; max-width: 420px; padding: 16px; text-align: center; }
+        #bannerCropCanvas { width: 320px; height: 120px; border: 2px solid var(--primary); border-radius: 8px; margin: 10px auto; display: block; touch-action: none; background: #000; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2><i class="fas fa-user-shield"></i> ALPHA ZONE BD - ADMIN</h2>
+        <span style="font-size: 12px; background: #1e293b; padding: 5px 10px; border-radius: 6px;">Live Synced</span>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('withdraws', this)">Withdraw</button>
+            <button class="tab-btn" onclick="openTab('deposits', this)">Deposit</button>
+            <button class="tab-btn" onclick="openTab('buyOrders', this)">Gmail Buy</button>
+            <button class="tab-btn" onclick="openTab('sellGmails', this)">Gmail Sell</button>
+            <button class="tab-btn" onclick="openTab('users', this)">Users (<span id="totalUsersCount">0</span>)</button>
+            <button class="tab-btn" onclick="openTab('notify', this)">Notification</button>
+            <button class="tab-btn" onclick="openTab('settings', this)">Settings & Banners</button>
+        </div>
+
+        <!-- 1. WITHDRAW -->
+        <div id="sec-withdraws" class="section active">
+            <div class="split-grid">
+                <div class="card">
+                    <h3><i class="fas fa-clock" style="color:#f59e0b"></i> Pending Withdraws</h3>
+                    <div id="adminWdPending"></div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-history" style="color:var(--primary)"></i> Withdraw History (Approved / Rejected)</h3>
+                    <div id="adminWdHistory"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. DEPOSIT -->
+        <div id="sec-deposits" class="section">
+            <div class="split-grid">
+                <div class="card">
+                    <h3><i class="fas fa-clock" style="color:#f59e0b"></i> Pending Deposits</h3>
+                    <div id="adminDpPending"></div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-history" style="color:var(--primary)"></i> Deposit History (Approved / Rejected)</h3>
+                    <div id="adminDpHistory"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. GMAIL BUY -->
+        <div id="sec-buyOrders" class="section">
+            <div class="split-grid">
+                <div class="card">
+                    <h3><i class="fas fa-clock" style="color:#f59e0b"></i> Pending Buy Orders</h3>
+                    <div id="adminBuyPending"></div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-history" style="color:var(--primary)"></i> Buy History (Approved)</h3>
+                    <div id="adminBuyHistory"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. GMAIL SELL -->
+        <div id="sec-sellGmails" class="section">
+            <div class="split-grid">
+                <div class="card">
+                    <h3><i class="fas fa-clock" style="color:#f59e0b"></i> Pending Sell Gmails</h3>
+                    <div id="adminSellPending"></div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-history" style="color:var(--primary)"></i> Sell History (Approved / Rejected)</h3>
+                    <div id="adminSellHistory"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. USERS LIST -->
+        <div id="sec-users" class="section">
+            <div class="card">
+                <h3><i class="fas fa-users"></i> Registered Users List</h3>
+                <div id="adminUsersList"></div>
+            </div>
+        </div>
+
+        <!-- 6. NOTIFICATION -->
+        <div id="sec-notify" class="section">
+            <div class="card">
+                <h3><i class="fas fa-bell"></i> Send Notification to Users</h3>
+                <div style="margin-bottom:10px;">
+                    <label>Title</label>
+                    <input type="text" id="notifTitle" placeholder="যেমন: নতুন আপডেট / রেট পরিবর্তন">
+                </div>
+                <div style="margin-bottom:10px;">
+                    <label>Message</label>
+                    <textarea id="notifMsg" rows="3" placeholder="ইউজারদের জন্য বার্তা লিখুন..."></textarea>
+                </div>
+                <button class="btn btn-blue" id="btnSendNotif" onclick="sendNotification()">Send Notification</button>
+            </div>
+            <div class="card">
+                <h3>Sent Notifications</h3>
+                <div id="adminNotifList"></div>
+            </div>
+        </div>
+
+        <!-- 7. SETTINGS & BANNERS -->
+        <div id="sec-settings" class="section">
+            <div class="card">
+                <h3><i class="fas fa-coins"></i> Add Balance by UID</h3>
+                <div class="form-row">
+                    <div>
+                        <label>User UID</label>
+                        <input type="text" id="targetUid" placeholder="5-digit UID">
+                    </div>
+                    <div>
+                        <label>Amount (৳)</label>
+                        <input type="number" id="addAmt" placeholder="যেমন: 30">
+                    </div>
+                </div>
+                <button class="btn btn-green" onclick="addUserBalance()">Add Balance</button>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-tags"></i> Gmail Buy & Sell Rates</h3>
+                <div class="form-row">
+                    <div>
+                        <label>Buy Price (৳)</label>
+                        <input type="number" id="setBuyPrice" value="20">
+                    </div>
+                    <div>
+                        <label>Sell Rate (৳)</label>
+                        <input type="number" id="setSellPrice" value="15">
+                    </div>
+                </div>
+                <button class="btn btn-blue" onclick="savePrices()">Save Rates</button>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-images"></i> Banners (Max 6, Full HD Quality)</h3>
+                <input type="file" id="bannerFileInput" accept="image/*" onchange="openBannerCrop(event)">
+                <div class="banner-grid" id="adminBannerGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banner Crop Modal -->
+    <div class="modal-overlay" id="bannerCropModal">
+        <div class="modal-box">
+            <h4 style="margin-bottom:6px;">ব্যানার ক্রপ করুন (টেনে পজিশন ঠিক করুন)</h4>
+            <canvas id="bannerCropCanvas" width="320" height="120"></canvas>
+            <input type="range" id="bannerZoom" min="1" max="3" step="0.05" value="1" style="width:100%; margin-bottom:10px;" oninput="drawBannerCrop()">
+            <div style="display:flex; gap:10px;">
+                <button class="btn btn-red" style="flex:1;" onclick="closeBannerCrop()">Cancel</button>
+                <button class="btn btn-green" style="flex:1;" onclick="uploadCroppedBanner()">Upload HD Banner</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const pass = prompt("Admin Password দিন:");
+        if (pass !== "12345") {
+            document.body.innerHTML = "<h2 style='text-align:center; margin-top:50px; color:red;'>Access Denied</h2>";
+            throw new Error("Unauthorized");
+        }
+
+        const firebaseConfig = {
+            databaseURL: "https://alpha-web-ad343-default-rtdb.firebaseio.com/"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        function formatComma(num) {
+            return Number(num || 0).toLocaleString('en-US');
+        }
+
+        window.openTab = (name, btn) => {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('sec-' + name).classList.add('active');
+            btn.classList.add('active');
+        };
+
+        async function addBalanceAndLog(uid, delta, reason) {
+            const uRef = ref(db, 'users/' + uid);
+            const snap = await get(uRef);
+            const cur = snap.exists() ? Number(snap.val().balance || 0) : 0;
+            await update(uRef, { balance: cur + Number(delta) });
+            await push(ref(db, 'balance_history/' + uid), {
+                amount: Number(delta),
+                reason: reason,
+                time: new Date().toLocaleString()
+            });
+        }
+
+        // 1. WITHDRAWS
+        onValue(ref(db, 'withdraws'), (snap) => {
+            const pendBox = document.getElementById('adminWdPending');
+            const histBox = document.getElementById('adminWdHistory');
+            pendBox.innerHTML = "";
+            histBox.innerHTML = "";
+            const arr = [];
+            snap.forEach(c => { if (c.val()) arr.push({ key: c.key, ...c.val() }); });
+            arr.reverse().forEach(w => {
+                const sn = w.serialNo || w.orderId || '-';
+                if (w.status === 'pending') {
+                    pendBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${w.uid}</span>
+                                <span style="color:#d97706;">PENDING</span>
+                            </div>
+                            <p><b>${w.method}:</b> ${w.number} | Req: ৳${formatComma(w.amount)} | <b>Send: ৳${formatComma(w.receiveAmount)}</b></p>
+                            <p style="font-size:11px; color:#64748b;">${w.time}</p>
+                            <input type="text" id="wdReason_${w.key}" placeholder="Reject করলে reason লিখুন..." style="margin:6px 0;">
+                            <div style="display:flex; gap:8px;">
+                                <button class="btn btn-green" onclick="approveWd('${w.key}')">Approve</button>
+                                <button class="btn btn-red" onclick="rejectWd('${w.key}', '${w.uid}', ${w.amount}, '${sn}')">Reject & Refund</button>
+                            </div>
+                        </div>`;
+                } else {
+                    histBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${w.uid}</span>
+                                <span style="color:${w.status==='approved'?'#059669':'#dc2626'}">${w.status.toUpperCase()}</span>
+                            </div>
+                            <p>${w.method} (${w.number}) — Send: <b>৳${formatComma(w.receiveAmount)}</b> / Req: ৳${formatComma(w.amount)}</p>
+                            ${w.reason ? `<p style="color:#dc2626; font-size:12px;">Reason: ${w.reason}</p>` : ''}
+                            <p style="font-size:11px; color:#64748b;">Updated: ${w.actionTime || w.time}</p>
+                        </div>`;
+                }
+            });
+        });
+
+        window.approveWd = async (key) => {
+            await update(ref(db, 'withdraws/' + key), { status: 'approved', actionTime: new Date().toLocaleString() });
+        };
+        window.rejectWd = async (key, uid, amount, sn) => {
+            const reason = document.getElementById('wdReason_' + key).value.trim() || "Rejected by Admin";
+            await addBalanceAndLog(uid, amount, `Withdraw Refund (${sn})`);
+            await update(ref(db, 'withdraws/' + key), { status: 'rejected', reason: reason, actionTime: new Date().toLocaleString() });
+        };
+
+        // 2. DEPOSITS
+        onValue(ref(db, 'deposits'), (snap) => {
+            const pendBox = document.getElementById('adminDpPending');
+            const histBox = document.getElementById('adminDpHistory');
+            pendBox.innerHTML = "";
+            histBox.innerHTML = "";
+            const arr = [];
+            snap.forEach(c => { if (c.val()) arr.push({ key: c.key, ...c.val() }); });
+            arr.reverse().forEach(d => {
+                const sn = d.serialNo || d.orderId || '-';
+                if (d.status === 'pending') {
+                    pendBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${d.uid}</span>
+                                <span style="color:#d97706;">PENDING</span>
+                            </div>
+                            <p><b>${d.method}:</b> ৳${formatComma(d.amount)} | Sender: <b>${d.sender}</b></p>
+                            <p style="font-size:11px; color:#64748b;">${d.time}</p>
+                            ${d.screenshot ? `<img src="${d.screenshot}" class="ss-img" onclick="window.open(this.src)">` : ''}
+                            <div style="display:flex; gap:8px; margin-top:6px;">
+                                <button class="btn btn-green" onclick="approveDp('${d.key}', '${d.uid}', ${d.amount}, '${sn}')">Accept</button>
+                                <button class="btn btn-red" onclick="rejectDp('${d.key}')">Reject</button>
+                            </div>
+                        </div>`;
+                } else {
+                    histBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${d.uid}</span>
+                                <span style="color:${d.status==='approved'?'#059669':'#dc2626'}">${d.status.toUpperCase()}</span>
+                            </div>
+                            <p>${d.method} - ৳${formatComma(d.amount)} (Sender: ${d.sender})</p>
+                            <p style="font-size:11px; color:#64748b;">Updated: ${d.actionTime || d.time}</p>
+                        </div>`;
+                }
+            });
+        });
+
+        window.approveDp = async (key, uid, amount, sn) => {
+            await addBalanceAndLog(uid, amount, `Deposit (${sn})`);
+            await update(ref(db, 'deposits/' + key), { status: 'approved', actionTime: new Date().toLocaleString() });
+        };
+        window.rejectDp = async (key) => {
+            await update(ref(db, 'deposits/' + key), { status: 'rejected', actionTime: new Date().toLocaleString() });
+        };
+
+        // 3. BUY ORDERS
+        onValue(ref(db, 'buy_orders'), (snap) => {
+            const pendBox = document.getElementById('adminBuyPending');
+            const histBox = document.getElementById('adminBuyHistory');
+            pendBox.innerHTML = "";
+            histBox.innerHTML = "";
+            const arr = [];
+            snap.forEach(c => { if (c.val()) arr.push({ key: c.key, ...c.val() }); });
+            arr.reverse().forEach(b => {
+                const sn = b.serialNo || b.orderId || '-';
+                if (b.status === 'pending') {
+                    pendBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${b.uid}</span>
+                                <span style="color:#d97706;">PENDING</span>
+                            </div>
+                            <p>Qty: <b>${b.qty}x Gmail</b> (Paid: ৳${formatComma(b.totalPrice)})</p>
+                            <p style="font-size:11px; color:#64748b;">${b.time}</p>
+                            <textarea id="cred_${b.key}" rows="2" placeholder="Gmail & Password লিখুন..."></textarea>
+                            <button class="btn btn-blue" style="margin-top:6px;" onclick="deliverBuy('${b.key}')">Send & Approve</button>
+                        </div>`;
+                } else {
+                    histBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${b.uid}</span>
+                                <span style="color:#059669;">APPROVED</span>
+                            </div>
+                            <p>${b.qty}x Gmail (৳${formatComma(b.totalPrice)})</p>
+                            <p style="font-size:11px; color:#64748b;">Updated: ${b.actionTime || b.time}</p>
+                        </div>`;
+                }
+            });
+        });
+
+        window.deliverBuy = async (key) => {
+            const creds = document.getElementById('cred_' + key).value.trim();
+            if (!creds) return alert("Gmail ও Password দিন!");
+            await update(ref(db, 'buy_orders/' + key), { credentials: creds, status: 'approved', actionTime: new Date().toLocaleString() });
+        };
+
+        // 4. SELL GMAILS
+        onValue(ref(db, 'sell_gmails'), (snap) => {
+            const pendBox = document.getElementById('adminSellPending');
+            const histBox = document.getElementById('adminSellHistory');
+            pendBox.innerHTML = "";
+            histBox.innerHTML = "";
+            const arr = [];
+            snap.forEach(c => { if (c.val()) arr.push({ key: c.key, ...c.val() }); });
+            arr.reverse().forEach(s => {
+                const sn = s.serialNo || s.orderId || '-';
+                if (s.status === 'pending') {
+                    pendBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${s.uid}</span>
+                                <span style="color:#d97706;">PENDING</span>
+                            </div>
+                            <p><b>Gmail:</b> ${s.email}<br><b>Pass:</b> ${s.password} | <b>Rate:</b> ৳${formatComma(s.price)}</p>
+                            <p style="font-size:11px; color:#64748b;">${s.time}</p>
+                            <div style="display:flex; gap:8px; margin-top:6px;">
+                                <button class="btn btn-green" onclick="approveSell('${s.key}', '${s.uid}', ${s.price}, '${sn}')">Approve (+৳${formatComma(s.price)})</button>
+                                <button class="btn btn-red" onclick="rejectSell('${s.key}')">Reject</button>
+                            </div>
+                        </div>`;
+                } else {
+                    histBox.innerHTML += `
+                        <div class="req-item">
+                            <div class="req-header">
+                                <span>Serial: ${sn} | UID: ${s.uid}</span>
+                                <span style="color:${s.status==='approved'?'#059669':'#dc2626'}">${s.status.toUpperCase()}</span>
+                            </div>
+                            <p>${s.email} — ৳${formatComma(s.price)}</p>
+                            <p style="font-size:11px; color:#64748b;">Updated: ${s.actionTime || s.time}</p>
+                        </div>`;
+                }
+            });
+        });
+
+        window.approveSell = async (key, uid, price, sn) => {
+            await addBalanceAndLog(uid, price, `Gmail Sell (${sn})`);
+            await update(ref(db, 'sell_gmails/' + key), { status: 'approved', actionTime: new Date().toLocaleString() });
+        };
+        window.rejectSell = async (key) => {
+            await update(ref(db, 'sell_gmails/' + key), { status: 'rejected', actionTime: new Date().toLocaleString() });
+        };
+
+        // 5. USERS LIST
+        onValue(ref(db, 'users'), (snap) => {
+            const box = document.getElementById('adminUsersList');
+            const users = [];
+            snap.forEach(c => { if (c.val()) users.push(c.val()); });
+            document.getElementById('totalUsersCount').innerText = users.length;
+
+            if (users.length === 0) {
+                box.innerHTML = `<p style="color:#64748b; font-size:13px;">কোনো ইউজার পাওয়া যায়নি।</p>`;
+                return;
+            }
+
+            box.innerHTML = users.map(u => {
+                const isBlocked = u.blocked === true;
+                return `
+                    <div class="user-row">
+                        <div>
+                            <div style="font-weight:700; font-size:14px;">
+                                ${u.name || 'User'}
+                                <span style="font-size:11px; color:var(--primary); margin-left:6px;">UID: ${u.uid}</span>
+                                ${isBlocked ? '<span style="background:#fee2e2; color:#dc2626; font-size:10px; padding:2px 6px; border-radius:5px; margin-left:5px;">BLOCKED</span>' : ''}
+                            </div>
+                            <div class="user-meta">
+                                IP / Device: <b>${u.ip || u.deviceKey || 'N/A'}</b> | Balance: <b>৳${formatComma(u.balance || 0)}</b>
+                            </div>
+                        </div>
+                        <button class="three-dot-btn" onclick="toggleDotMenu('${u.uid}', event)">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="dot-dropdown" id="dotMenu_${u.uid}">
+                            <div class="dot-opt" style="color:#0066ff;" onclick="refreshUser('${u.uid}')">
+                                <i class="fas fa-sync-alt"></i> Refresh User
+                            </div>
+                            <div class="dot-opt" style="color:${isBlocked ? '#059669' : '#dc2626'};" onclick="toggleBlockUser('${u.uid}', ${!isBlocked})">
+                                <i class="fas ${isBlocked ? 'fa-unlock' : 'fa-ban'}"></i> ${isBlocked ? 'Unblock User' : 'Block User'}
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        });
+
+        window.toggleDotMenu = (uid, ev) => {
+            ev.stopPropagation();
+            document.querySelectorAll('.dot-dropdown').forEach(d => {
+                if (d.id !== 'dotMenu_' + uid) d.classList.remove('show');
+            });
+            document.getElementById('dotMenu_' + uid).classList.toggle('show');
+        };
+        window.addEventListener('click', () => {
+            document.querySelectorAll('.dot-dropdown').forEach(d => d.classList.remove('show'));
+        });
+
+        window.refreshUser = async (uid) => {
+            if (!confirm(`UID ${uid} এর ব্যালেন্স ও সব হিস্ট্রি রিসেট করে নতুন করতে চান?`)) return;
+            await update(ref(db, 'users/' + uid), { balance: 0, blocked: false });
+            await remove(ref(db, 'balance_history/' + uid));
+
+            const cleanCollection = async (colName) => {
+                const snap = await get(ref(db, colName));
+                if (snap.exists()) {
+                    const promises = [];
+                    snap.forEach(c => {
+                        if (c.val().uid === uid) promises.push(remove(ref(db, `${colName}/${c.key}`)));
+                    });
+                    await Promise.all(promises);
+                }
+            };
+            await cleanCollection('deposits');
+            await cleanCollection('withdraws');
+            await cleanCollection('buy_orders');
+            await cleanCollection('sell_gmails');
+            alert(`UID ${uid} Refresh সম্পন্ন হয়েছে!`);
+        };
+
+        window.toggleBlockUser = async (uid, blockState) => {
+            await update(ref(db, 'users/' + uid), { blocked: blockState });
+            alert(blockState ? `UID ${uid} ব্লক করা হয়েছে!` : `UID ${uid} আনব্লক করা হয়েছে!`);
+        };
+
+        // 6. NOTIFICATIONS
+        window.sendNotification = async () => {
+            const title = document.getElementById('notifTitle').value.trim() || "Update";
+            const msg = document.getElementById('notifMsg').value.trim();
+            if (!msg) return alert("Message লিখুন!");
+
+            const btn = document.getElementById('btnSendNotif');
+            btn.disabled = true;
+            try {
+                await push(ref(db, 'notifications'), {
+                    title: title,
+                    message: msg,
+                    timestamp: Date.now(),
+                    time: new Date().toLocaleString()
+                });
+                document.getElementById('notifTitle').value = '';
+                document.getElementById('notifMsg').value = '';
+                alert("Notification Sent!");
+            } catch (err) {
+                alert("Notification পাঠাতে সমস্যা হয়েছে: " + err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        onValue(ref(db, 'notifications'), (snap) => {
+            const box = document.getElementById('adminNotifList');
+            const arr = [];
+            snap.forEach(c => { if (c.val()) arr.push({ key: c.key, ...c.val() }); });
+            arr.reverse();
+            box.innerHTML = arr.map(n => `
+                <div class="req-item">
+                    <div class="req-header">
+                        <span>${n.title}</span>
+                        <div>
+                            <span style="font-size:11px; color:#64748b; margin-right:8px;">${n.time}</span>
+                            <button class="btn btn-red" style="padding:3px 7px;" onclick="deleteNotif('${n.key}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <p style="white-space:pre-line;">${n.message}</p>
+                </div>
+            `).join('');
+        });
+
+        window.deleteNotif = async (key) => {
+            await remove(ref(db, 'notifications/' + key));
+        };
+
+        // 7. SETTINGS, ADD BALANCE & HIGH-QUALITY HD CROP BANNERS (Max 6)
+        onValue(ref(db, 'settings'), (snap) => {
+            if (snap.exists()) {
+                document.getElementById('setBuyPrice').value = snap.val().gmailBuyPrice || 20;
+                document.getElementById('setSellPrice').value = snap.val().gmailSellPrice || 15;
+            }
+        });
+
+        window.savePrices = async () => {
+            await update(ref(db, 'settings'), {
+                gmailBuyPrice: Number(document.getElementById('setBuyPrice').value),
+                gmailSellPrice: Number(document.getElementById('setSellPrice').value)
+            });
+            alert("Rates Updated!");
+        };
+
+        window.addUserBalance = async () => {
+            const uid = document.getElementById('targetUid').value.trim();
+            const amt = Number(document.getElementById('addAmt').value);
+            if (!uid || !amt) return alert("UID এবং Amount দিন");
+            const snap = await get(ref(db, 'users/' + uid));
+            if (!snap.exists()) return alert("এই UID এর ইউজার পাওয়া যায়নি!");
+            await addBalanceAndLog(uid, amt, "Admin Balance Add");
+            document.getElementById('targetUid').value = '';
+            document.getElementById('addAmt').value = '';
+            alert(`UID ${uid} তে +৳${formatComma(amt)} যোগ করা হয়েছে!`);
+        };
+
+        let bannerCount = 0;
+        onValue(ref(db, 'banners'), (snap) => {
+            const grid = document.getElementById('adminBannerGrid');
+            bannerCount = snap.size;
+            const items = [];
+            snap.forEach(c => { if (c.val()) items.push({ key: c.key, ...c.val() }); });
+            grid.innerHTML = items.map(b => `
+                <div class="banner-box">
+                    <img src="${b.image}">
+                    <button class="banner-del" onclick="deleteBanner('${b.key}')"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+        });
+
+        let bImg = new Image();
+        let bOffX = 0, bOffY = 0, bDrag = false, bStartX = 0, bStartY = 0;
+
+        window.openBannerCrop = (e) => {
+            if (bannerCount >= 6) {
+                alert("সর্বোচ্চ ৬টি ব্যানার দেওয়া যাবে! নতুন দিতে হলে একটি ডিলিট করুন।");
+                e.target.value = "";
+                return;
+            }
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                bImg.onload = () => {
+                    bOffX = 0; bOffY = 0;
+                    document.getElementById('bannerZoom').value = 1;
+                    document.getElementById('bannerCropModal').style.display = 'flex';
+                    drawBannerCrop();
+                };
+                bImg.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = "";
+        };
+
+        window.drawBannerCrop = () => {
+            const canvas = document.getElementById('bannerCropCanvas');
+            const ctx = canvas.getContext('2d');
+            const zoom = Number(document.getElementById('bannerZoom').value);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const baseScale = Math.max(canvas.width / bImg.width, canvas.height / bImg.height);
+            const scale = baseScale * zoom;
+            const w = bImg.width * scale;
+            const h = bImg.height * scale;
+            ctx.drawImage(bImg, (canvas.width - w) / 2 + bOffX, (canvas.height - h) / 2 + bOffY, w, h);
+        };
+
+        const bCanvasEl = document.getElementById('bannerCropCanvas');
+        const bStart = (cx, cy) => { bDrag = true; bStartX = cx - bOffX; bStartY = cy - bOffY; };
+        const bMove = (cx, cy) => { if (!bDrag) return; bOffX = cx - bStartX; bOffY = cy - bStartY; drawBannerCrop(); };
+        const bEnd = () => { bDrag = false; };
+
+        bCanvasEl.addEventListener('mousedown', e => bStart(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => bMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', bEnd);
+        bCanvasEl.addEventListener('touchstart', e => { const t = e.touches[0]; bStart(t.clientX, t.clientY); });
+        window.addEventListener('touchmove', e => { if (bDrag) { const t = e.touches[0]; bMove(t.clientX, t.clientY); } });
+        window.addEventListener('touchend', bEnd);
+
+        window.closeBannerCrop = () => { document.getElementById('bannerCropModal').style.display = 'none'; };
+        window.uploadCroppedBanner = async () => {
+            const previewCanvas = document.getElementById('bannerCropCanvas');
+            const zoom = Number(document.getElementById('bannerZoom').value);
+
+            // Render directly from original bImg at Full HD 1280x480 so quality stays crystal clear
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = 1280;
+            outCanvas.height = 480;
+            const outCtx = outCanvas.getContext('2d');
+            outCtx.imageSmoothingEnabled = true;
+            outCtx.imageSmoothingQuality = 'high';
+            outCtx.fillStyle = "#000";
+            outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+            const ratioX = outCanvas.width / previewCanvas.width;
+            const ratioY = outCanvas.height / previewCanvas.height;
+            const baseScale = Math.max(outCanvas.width / bImg.width, outCanvas.height / bImg.height);
+            const scale = baseScale * zoom;
+            const w = bImg.width * scale;
+            const h = bImg.height * scale;
+            const drawX = (outCanvas.width - w) / 2 + (bOffX * ratioX);
+            const drawY = (outCanvas.height - h) / 2 + (bOffY * ratioY);
+
+            outCtx.drawImage(bImg, drawX, drawY, w, h);
+
+            const base64 = outCanvas.toDataURL('image/jpeg', 0.95);
+            await push(ref(db, 'banners'), { image: base64 });
+            closeBannerCrop();
+            alert("HD Banner Uploaded!");
+        };
+
+        window.deleteBanner = async (key) => {
+            await remove(ref(db, 'banners/' + key));
+        };
+    </script>
+</body>
+</html>
